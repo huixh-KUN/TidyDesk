@@ -15,7 +15,7 @@ import { DEFAULT_SEARCH_ENGINES } from "./types/webSearch";
 import "./App.css";
 
 const WIN_W = 680;
-const BAR_H = 40;
+const BAR_H = 64;
 const GAP = 6;
 const ITEM_H = 40;
 const LIST_PAD = 8;
@@ -599,4 +599,3 @@ function App() {
 }
 
 export default App;
-

@@ -55,7 +55,7 @@ input, button { font-family: inherit; }
 
 /* ===== Search Bar ===== */
 .bar {
-  height: 40px;
+  height: 64px;
   border-radius: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
