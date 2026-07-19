@@ -211,7 +211,7 @@ pub fn run() {
 
             // 初始化插件管理器
             let mut plugin_mgr = PluginManager::new();
-            plugin_mgr.load_plugins();
+            let _ = plugin_mgr.load_plugins();
             let plugin_manager = Arc::new(plugin_mgr);
 
             app.manage(database);
