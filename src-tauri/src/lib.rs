@@ -303,6 +303,21 @@ pub fn run() {
             commands::plugin::execute_plugin_action,
             commands::plugin::get_plugin_html,
             commands::plugin::get_plugin_path,
+            commands::plugin::copy_file_to_clipboard,
+            commands::plugin::copy_image_to_clipboard,
+            commands::plugin::paste_text_to_active_window,
+            commands::plugin::type_string_to_active_window,
+            commands::plugin::get_user_info,
+            commands::plugin::get_app_version,
+            commands::plugin::get_platform,
+            commands::plugin::capture_screen,
+            commands::plugin::show_notification,
+            commands::plugin::plugin_storage_get,
+            commands::plugin::plugin_storage_set,
+            commands::plugin::plugin_storage_remove,
+            commands::plugin::plugin_db_get,
+            commands::plugin::plugin_db_put,
+            commands::plugin::plugin_db_remove,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
