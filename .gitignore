@@ -1,42 +1,56 @@
-## .NET
-bin/
-obj/
-*.user
+﻿# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment
+.env
+.env.*!
+.env.example
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
 *.suo
-*.sln.docstates
-*.userprefs
-.vs/
-packages/
-*.nupkg
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
-## Build results
-[Dd]ebug/
-[Rr]elease/
-x64/
-x86/
-[Ww][Ii][Nn]32/
-[Aa][Rr][Mm]/
-[Aa][Rr][Mm]64/
-bld/
-[Bb]in/
-[Oo]bj/
-[Ll]og/
-[Ll]ogs/
-
-## Tooling
-_ReSharper*/
-*.ReSharper*
-[Pp]ackages/
-*.nuget.props
-*.nuget.targets
-
-## JetBrains Rider
-.idea/
-*.sln.iml
-
-## OS
-Thumbs.db
+# OS files
 .DS_Store
+Thumbs.db
 
-## OpenSpec
-openspec/changes/archive/
+# Tauri / Rust build
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Agent tool configs (not project source)
+.ref
+.codex
+.mimocode
+.opencode
+openspec
+
+# Dev runtime logs
+dev.log
+
+# Documentation files (not for git)
+API对比分析*.md
+API对比分析*.txt
+插件API设计*.md
+自主插件API设计*.md
+*.md
+!README.md
