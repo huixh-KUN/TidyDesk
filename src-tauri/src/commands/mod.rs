@@ -1,0 +1,11 @@
+﻿pub mod clipboard;
+pub mod icon;
+pub mod launch;
+pub mod pinned;
+pub mod plugin;
+pub mod refresh;
+pub mod scan;
+pub mod search;
+pub mod settings;
+pub mod shortcuts;
+pub mod system;
