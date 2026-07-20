@@ -12,7 +12,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { MouseEvent } from "react";
 import type { SearchItem } from "./hooks/useSearch";
 import { DEFAULT_SEARCH_ENGINES } from "./types/webSearch";
-import { parseCommand, COMMANDS, type CommandDef } from "./utils/commands";
+
 import "./App.css";
 
 const WIN_W = 680;

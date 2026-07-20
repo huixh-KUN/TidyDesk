@@ -430,7 +430,7 @@ body { margin: 0; padding: 16px 18px; background: var(--bg); color: var(--text-p
     
     try {
       console.log("[PluginView] Starting detach...");
-      const { Window } = await import("@tauri-apps/api/window");
+      const { WebviewWindow } = await import("@tauri-apps/api/window");
       
       // 写临时文件
       console.log("[PluginView] Writing temp file for plugin:", pluginId);
@@ -446,7 +446,7 @@ body { margin: 0; padding: 16px 18px; background: var(--bg); color: var(--text-p
       
       console.log("[PluginView] Creating new window...");
       const label = "plugin-" + pluginId + "-" + Date.now();
-      const newWindow = new Window(label, {
+      const newWindow = new WebviewWindow(label, {
         url: fileUrl,
         title: "插件 - " + pluginId,
         width: 500,
