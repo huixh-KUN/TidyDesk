@@ -1,4 +1,5 @@
 ﻿pub mod clipboard;
+pub mod command;
 pub mod icon;
 pub mod launch;
 pub mod pinned;

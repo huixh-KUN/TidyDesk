@@ -3,6 +3,27 @@ use std::path::PathBuf;
 use tauri::Manager;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScanFolders {
+    pub documents: bool,
+    pub downloads: bool,
+    pub pictures: bool,
+    pub videos: bool,
+    pub music: bool,
+}
+
+impl Default for ScanFolders {
+    fn default() -> Self {
+        Self {
+            documents: true,
+            downloads: true,
+            pictures: true,
+            videos: true,
+            music: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub placeholder: String,
     pub accent_color: String,
@@ -10,6 +31,8 @@ pub struct AppSettings {
     pub opacity: u32,
     pub shortcut: String,
     pub autostart: bool,
+    #[serde(default)]
+    pub scan_folders: ScanFolders,
 }
 
 impl Default for AppSettings {
@@ -21,6 +44,7 @@ impl Default for AppSettings {
             opacity: 100,
             shortcut: "Ctrl+Space".to_string(),
             autostart: false,
+            scan_folders: ScanFolders::default(),
         }
     }
 }
@@ -56,7 +80,6 @@ pub fn save_settings(app: tauri::AppHandle, settings: AppSettings) -> String {
     }
 }
 
-/// 设置开机自启动（写入 Windows 注册表 Run 键）
 #[tauri::command]
 pub fn set_autostart(enabled: bool, app: tauri::AppHandle) -> Result<String, String> {
     use winreg::enums::*;
@@ -73,7 +96,6 @@ pub fn set_autostart(enabled: bool, app: tauri::AppHandle) -> Result<String, Str
     let app_name = "TidyDesk";
 
     if enabled {
-        // 获取当前可执行文件路径
         let exe_path = std::env::current_exe()
             .map_err(|e| format!("Failed to get exe path: {}", e))?
             .to_string_lossy()
@@ -95,7 +117,6 @@ pub fn set_autostart(enabled: bool, app: tauri::AppHandle) -> Result<String, Str
     }
 }
 
-/// 查询当前自启动状态
 #[tauri::command]
 pub fn get_autostart() -> bool {
     use winreg::enums::*;
@@ -117,7 +138,6 @@ pub fn get_autostart() -> bool {
     }
 }
 
-/// 解析快捷键字符串为 (Modifiers, Code)
 pub fn parse_shortcut(s: &str) -> Option<(tauri_plugin_global_shortcut::Modifiers, tauri_plugin_global_shortcut::Code)> {
     use tauri_plugin_global_shortcut::{Code, Modifiers};
 

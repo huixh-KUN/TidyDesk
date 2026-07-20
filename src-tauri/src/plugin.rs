@@ -1,4 +1,4 @@
-﻿use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// 插件清单
@@ -157,6 +157,7 @@ pub struct KeywordInfo {
     pub name: String,
     pub description: String,
     pub keyword_type: String,
+    pub action: PluginAction,
 }
 
 /// 插件管理器
@@ -254,6 +255,7 @@ impl PluginManager {
                             name: kw.name.clone(),
                             description: kw.description.clone(),
                             keyword_type: kw.keyword_type.clone(),
+                            action: kw.action.clone(),
                         }
                     }).collect(),
                     path: path.to_string_lossy().to_string(),
@@ -392,3 +394,5 @@ impl PluginManager {
         }
     }
 }
+
+

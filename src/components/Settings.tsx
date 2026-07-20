@@ -13,6 +13,14 @@ interface SettingsProps {
   onChange?: (patch: { placeholder?: string; shortcut?: string }) => void;
 }
 
+interface ScanFolders {
+  documents: boolean;
+  downloads: boolean;
+  pictures: boolean;
+  videos: boolean;
+  music: boolean;
+}
+
 interface AppSettings {
   placeholder: string;
   accent_color: string;
@@ -20,6 +28,7 @@ interface AppSettings {
   opacity: number;
   shortcut: string;
   autostart: boolean;
+  scan_folders: ScanFolders;
 }
 
 interface LocalShortcut {
@@ -89,6 +98,7 @@ export function Settings({ onBack, onChange }: SettingsProps) {
     opacity: 100,
     shortcut: "Ctrl+Space",
     autostart: false,
+    scan_folders: { documents: true, downloads: true, pictures: true, videos: true, music: true },
   });
   const [scanning, setScanning] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -471,6 +481,38 @@ export function Settings({ onBack, onChange }: SettingsProps) {
                     placeholder="Hi, TidyDesk" />
                 </div>
               </div>
+              <div className="settings-row">
+                <div className="settings-row-text">
+                  <div className="settings-row-label">扫描文件夹</div>
+                  <div className="settings-row-desc">选择要扫描的用户文件夹（桌面始终扫描）</div>
+                </div>
+              </div>
+              {([
+                { key: "documents" as const, label: "Documents", desc: "文档" },
+                { key: "downloads" as const, label: "Downloads", desc: "下载" },
+                { key: "pictures" as const, label: "Pictures", desc: "图片" },
+                { key: "videos" as const, label: "Videos", desc: "视频" },
+                { key: "music" as const, label: "Music", desc: "音乐" },
+              ]).map((folder) => (
+                <div key={folder.key} className="settings-row">
+                  <div className="settings-row-text">
+                    <div className="settings-row-label">{folder.label}</div>
+                    <div className="settings-row-desc">{folder.desc}</div>
+                  </div>
+                  <div className="settings-row-control">
+                    <label className="settings-toggle">
+                      <input type="checkbox"
+                        checked={settings.scan_folders?.[folder.key] ?? true}
+                        onChange={(e) => update({
+                          scan_folders: { ...settings.scan_folders, [folder.key]: e.target.checked }
+                        })}
+                      />
+                      <div className="toggle-track" />
+                      <div className="toggle-thumb" />
+                    </label>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -600,7 +642,13 @@ export function Settings({ onBack, onChange }: SettingsProps) {
                       <span className="settings-shortcut-path">{engine.url}</span>
                     </div>
                     <label className="settings-toggle">
-                      <input type="checkbox" checked={engine.enabled} disabled />
+                      <input type="checkbox" checked={engine.enabled}
+                        onChange={(e) => {
+                          engine.enabled = e.target.checked;
+                          // 强制重新渲染
+                          setSettings({...settings});
+                        }}
+                      />
                       <div className="toggle-track" />
                       <div className="toggle-thumb" />
                     </label>

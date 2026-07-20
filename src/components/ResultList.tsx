@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   AppWindow, Folder, FileText, Terminal, Pin, PinOff,
@@ -178,6 +178,7 @@ function ResultItem({ item, selected, onLaunch, itemRef, onContextMenu }: {
   itemRef: (el: HTMLDivElement | null) => void;
   onContextMenu: (e: React.MouseEvent, item: SearchItem) => void;
 }) {
+  
   const Fallback = fallbackIcon(item);
   const iconUrl = useIcon(item.path, item.source, item.icon_path);
   return (
@@ -203,6 +204,7 @@ function ResultItem({ item, selected, onLaunch, itemRef, onContextMenu }: {
 }
 
 export function ResultList({ results, selectedIndex, onLaunch, pinnedIds, pinnedPaths, onPin, onUnpin }: ResultListProps) {
+  
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>({ visible: false, x: 0, y: 0, item: null });

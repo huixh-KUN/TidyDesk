@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { SearchBar } from "./components/SearchBar";
 import { ResultList } from "./components/ResultList";
 import { Settings } from "./components/Settings";
@@ -12,10 +12,11 @@ import { invoke } from "@tauri-apps/api/core";
 import type { MouseEvent } from "react";
 import type { SearchItem } from "./hooks/useSearch";
 import { DEFAULT_SEARCH_ENGINES } from "./types/webSearch";
+import { parseCommand, COMMANDS, type CommandDef } from "./utils/commands";
 import "./App.css";
 
 const WIN_W = 680;
-const BAR_H = 64;
+const BAR_H = 52;
 const GAP = 6;
 const ITEM_H = 40;
 const LIST_PAD = 8;
@@ -432,6 +433,7 @@ function App() {
   }, [list.length, view]);
 
   const handleItemClick = useCallback((item: SearchItem) => {
+    
     if (item.path === "tidydesk://settings") {
       setView("settings");
       return;
@@ -461,9 +463,9 @@ function App() {
     }
     // 网页搜索
     if (item.path.startsWith("tidydesk://websearch/")) {
-      const url = new URL(`https://example.com${item.path.replace("tidydesk://websearch/", "/")}`);
-      const engineId = item.path.split("/")[2];
-      const query = url.searchParams.get("q");
+      const afterPrefix = item.path.replace("tidydesk://websearch/", "");
+      const [engineId, queryPart] = afterPrefix.split("?");
+      const query = new URLSearchParams(queryPart).get("q");
       const engine = DEFAULT_SEARCH_ENGINES.find(e => e.id === engineId);
       if (engine && query) {
         const searchUrl = engine.url.replace("{q}", query);
@@ -569,6 +571,10 @@ function App() {
         <PluginManager onBack={() => {
           setView("search");
           setTimeout(() => inputRef.current?.focus(), 50);
+        }} onKeywordClick={(keyword) => {
+          setView("search");
+          setQuery(keyword);
+          setTimeout(() => inputRef.current?.focus(), 50);
         }} />
       ) : view === "plugin" && pluginView ? (
         <PluginView
@@ -599,3 +605,4 @@ function App() {
 }
 
 export default App;
+

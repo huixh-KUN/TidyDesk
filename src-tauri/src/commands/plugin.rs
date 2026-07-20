@@ -273,3 +273,29 @@ pub async fn plugin_db_remove(
     // 实现插件数据库删除
     Ok(())
 }
+
+/// 写入插件 HTML 到临时文件，返回文件路径
+#[tauri::command]
+pub async fn write_plugin_temp_file(
+    plugin_id: String,
+    html: String,
+    app: tauri::AppHandle,
+) -> Result<String, String> {
+    use tauri::Manager;
+    let temp_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data dir: {}", e))?
+        .join("plugin_temp");
+
+    std::fs::create_dir_all(&temp_dir)
+        .map_err(|e| format!("Failed to create temp dir: {}", e))?;
+
+    let filename = format!("{}_{}.html", plugin_id, chrono::Utc::now().timestamp_millis());
+    let file_path = temp_dir.join(&filename);
+
+    std::fs::write(&file_path, html)
+        .map_err(|e| format!("Failed to write temp file: {}", e))?;
+
+    Ok(file_path.to_string_lossy().to_string())
+}

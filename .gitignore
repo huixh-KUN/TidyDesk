@@ -1,4 +1,4 @@
-﻿# Dependencies
+# Dependencies
 node_modules
 
 # Build output
@@ -44,3 +44,7 @@ openspec
 
 # Documentation
 docs/
+# Agent tools
+.omo
+.playwright-mcp
+.mimocode

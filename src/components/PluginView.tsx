@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ArrowLeft, Loader2, ExternalLink } from "lucide-react";
@@ -422,21 +422,61 @@ body { margin: 0; padding: 16px 18px; background: var(--bg); color: var(--text-p
 
   // 分离插件到新窗口
   const handleDetach = useCallback(async () => {
-    if (!src || !html) return;
+    console.log("[PluginView] handleDetach called, html length:", html?.length);
+    if (!html) {
+      console.error("[PluginView] html is empty, cannot detach");
+      return;
+    }
     
     try {
-      // 使用 window.open 打开新窗口
-      const newWindow = window.open('', '_blank', 'width=500,height=600,scrollbars=yes');
-      if (newWindow) {
-        newWindow.document.write(html);
-        newWindow.document.close();
-        // 关闭当前插件视图
-        onBack();
-      }
+      console.log("[PluginView] Starting detach...");
+      const { Window } = await import("@tauri-apps/api/window");
+      
+      // 写临时文件
+      console.log("[PluginView] Writing temp file for plugin:", pluginId);
+      const filePath = await invoke<string>("write_plugin_temp_file", {
+        pluginId,
+        html,
+      });
+      console.log("[PluginView] Temp file written to:", filePath);
+      
+      // 用 file:// 协议
+      const fileUrl = "file:///" + filePath.replace(/\\/g, "/");
+      console.log("[PluginView] File URL:", fileUrl);
+      
+      console.log("[PluginView] Creating new window...");
+      const label = "plugin-" + pluginId + "-" + Date.now();
+      const newWindow = new Window(label, {
+        url: fileUrl,
+        title: "插件 - " + pluginId,
+        width: 500,
+        height: 600,
+        center: true,
+        resizable: true,
+      });
+      
+      // 等待窗口创建完成
+      await new Promise<void>((resolve, reject) => {
+        newWindow.once('tauri://created', () => {
+          console.log("[PluginView] Window created event fired");
+          resolve();
+        });
+        newWindow.once('tauri://error', (e) => {
+          console.error("[PluginView] Window creation error:", e);
+          reject(e);
+        });
+      });
+      
+      // 显示窗口并获得焦点
+      await newWindow.show();
+      await newWindow.setFocus();
+      console.log("[PluginView] Window shown and focused");
+      
+      onBack();
     } catch (error) {
-      console.error("Failed to detach plugin:", error);
+      console.error("[PluginView] Failed to detach plugin:", error);
     }
-  }, [src, html, onBack]);
+  }, [html, pluginId, onBack]);
 
   // 监听 Ctrl+D 快捷键
   useEffect(() => {
@@ -454,15 +494,15 @@ body { margin: 0; padding: 16px 18px; background: var(--bg); color: var(--text-p
   return (
     <div className="plugin-view">
       <div className="plugin-header">
-        <button onClick={onBack} className="plugin-back-btn">
+        <button onClick={onBack} className="plugin-back">
           <ArrowLeft size={16} />
           <span>返回</span>
         </button>
         <div className="plugin-title">
           {pluginId}
         </div>
-        <div className="plugin-actions">
-          <button onClick={handleDetach} className="plugin-detach-btn" title="分离插件 (Ctrl+D)">
+        <div className="plugin-header-actions">
+          <button onClick={handleDetach} className="plugin-detach" title="分离插件 (Ctrl+D)">
             <ExternalLink size={16} />
           </button>
         </div>
@@ -488,3 +528,4 @@ body { margin: 0; padding: 16px 18px; background: var(--bg); color: var(--text-p
     </div>
   );
 }
+

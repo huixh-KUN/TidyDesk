@@ -1,4 +1,4 @@
-﻿mod clipboard;
+mod clipboard;
 mod commands;
 mod db;
 mod plugin;
@@ -318,6 +318,15 @@ pub fn run() {
             commands::plugin::plugin_db_get,
             commands::plugin::plugin_db_put,
             commands::plugin::plugin_db_remove,
+            commands::plugin::write_plugin_temp_file,
+            // 超级命令
+            commands::command::cmd_find,
+            commands::command::cmd_jump,
+            commands::command::cmd_run,
+            commands::command::cmd_env,
+            commands::command::cmd_ip,
+            commands::command::cmd_uuid,
+            commands::command::cmd_ts,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,4 +1,4 @@
-﻿pub mod start_menu;
+pub mod start_menu;
 pub mod watcher;
 pub mod file_scanner;
 
@@ -20,9 +20,7 @@ pub fn to_pinyin(text: &str) -> (String, String) {
     let acronym = text
         .chars()
         .filter_map(|c| c.to_pinyin())
-        .map(|p| {
-            p.plain().chars().next().unwrap_or(' ')
-        })
+        .map(|p| p.plain().chars().next().unwrap_or(' '))
         .collect::<String>();
 
     (full, acronym)
@@ -46,12 +44,10 @@ fn shortcut_to_item(sc: ShortcutInfo, source: &str) -> Item {
     }
 }
 
-/// 合并两个来源去重：按 (name_lower, target_path_lower) 组合去重
 fn merge_deduped(start_menu: Vec<ShortcutInfo>, desktop: Vec<ShortcutInfo>) -> Vec<Item> {
     let mut seen = std::collections::HashSet::new();
-
     let mut items = Vec::new();
-    // 开始菜单优先（桌面同名同目标的不再添加）
+
     for sc in start_menu {
         let key = format!("{}|{}", sc.display_name.to_lowercase(), sc.target_path.to_lowercase());
         if seen.insert(key) {
@@ -71,18 +67,32 @@ fn merge_deduped(start_menu: Vec<ShortcutInfo>, desktop: Vec<ShortcutInfo>) -> V
 pub struct ScanManager {
     pub db: std::sync::Arc<Database>,
     pub index: std::sync::Arc<crate::search::memory::MemoryIndex>,
+    pub scan_folders: std::sync::Mutex<crate::commands::settings::ScanFolders>,
 }
 
 impl ScanManager {
     pub fn new(db: std::sync::Arc<Database>, index: std::sync::Arc<crate::search::memory::MemoryIndex>) -> Self {
-        ScanManager { db, index }
+        ScanManager {
+            db,
+            index,
+            scan_folders: std::sync::Mutex::new(crate::commands::settings::ScanFolders::default()),
+        }
+    }
+
+    pub fn set_scan_folders(&self, folders: crate::commands::settings::ScanFolders) {
+        if let Ok(mut f) = self.scan_folders.lock() {
+            *f = folders;
+        }
+    }
+
+    fn get_scan_filter(&self) -> crate::commands::settings::ScanFolders {
+        self.scan_folders.lock().ok().map(|f| f.clone()).unwrap_or_default()
     }
 
     pub fn has_data(&self) -> bool {
         self.db.count_items().unwrap_or(0) > 0
     }
 
-    /// 全量扫描：开始菜单 Programs + 桌面快捷方式
     pub fn full_scan(&self) -> ScanResult {
         let has_data = self.has_data();
         if has_data {
@@ -93,7 +103,6 @@ impl ScanManager {
         self.initial_full_scan()
     }
 
-    /// 清空全部数据并重新全量扫描
     pub fn resync(&self) -> ScanResult {
         tracing::info!("Full resync: clearing all data and re-scanning...");
         if let Err(e) = self.db.clear_all_items() {
@@ -104,6 +113,7 @@ impl ScanManager {
 
     fn initial_full_scan(&self) -> ScanResult {
         tracing::info!("Starting parallel scan (Start Menu + Desktop + Files)...");
+        let filter = self.get_scan_filter();
 
         let result = std::thread::scope(|s| {
             let start_menu_handle = s.spawn(|| {
@@ -122,7 +132,7 @@ impl ScanManager {
 
             let file_handle = s.spawn(|| {
                 tracing::info!("  [Scan] User files...");
-                let files = file_scanner::scan_all_user_dirs();
+                let files = file_scanner::scan_all_user_dirs(Some(&filter));
                 tracing::info!("  [Scan] Files: {} items", files.len());
                 files
             });
@@ -131,13 +141,11 @@ impl ScanManager {
             let desktop_items = desktop_handle.join().unwrap_or_default();
             let file_items = file_handle.join().unwrap_or_default();
 
-            // 按 name+target_path 去重，开始菜单优先
             let mut all_items = merge_deduped(start_menu_items, desktop_items);
-            
-            // 添加文件（按 path 去重）
-            let existing_paths: std::collections::HashSet<String> = 
+
+            let existing_paths: std::collections::HashSet<String> =
                 all_items.iter().map(|i| i.path.to_lowercase()).collect();
-            
+
             for item in file_items {
                 if !existing_paths.contains(&item.path.to_lowercase()) {
                     all_items.push(item);
@@ -154,7 +162,6 @@ impl ScanManager {
             if let Err(e) = self.db.upsert_items_batch(&all_items) {
                 tracing::error!("Failed to write items to database: {}", e);
             } else {
-                // 回填数据库 id 到内存索引
                 for item in &mut all_items {
                     if let Ok(Some(id)) = self.db.get_id_by_path(&item.path) {
                         item.id = Some(id);
@@ -172,11 +179,11 @@ impl ScanManager {
 
     fn incremental_scan(&self) -> ScanResult {
         tracing::info!("Starting incremental scan...");
+        let filter = self.get_scan_filter();
 
         let result = std::thread::scope(|s| {
             let start_menu_handle = s.spawn(|| {
-                let shortcuts = start_menu::scan_start_menu();
-                shortcuts
+                start_menu::scan_start_menu()
             });
 
             let desktop_handle = s.spawn(|| {
@@ -184,7 +191,7 @@ impl ScanManager {
             });
 
             let file_handle = s.spawn(|| {
-                file_scanner::scan_all_user_dirs()
+                file_scanner::scan_all_user_dirs(Some(&filter))
             });
 
             let start_menu_items = start_menu_handle.join().unwrap_or_default();
@@ -192,11 +199,10 @@ impl ScanManager {
             let file_items = file_handle.join().unwrap_or_default();
 
             let mut all_items = merge_deduped(start_menu_items, desktop_items);
-            
-            // 添加文件（按 path 去重）
-            let existing_paths: std::collections::HashSet<String> = 
+
+            let existing_paths: std::collections::HashSet<String> =
                 all_items.iter().map(|i| i.path.to_lowercase()).collect();
-            
+
             for item in file_items {
                 if !existing_paths.contains(&item.path.to_lowercase()) {
                     all_items.push(item);
@@ -212,7 +218,6 @@ impl ScanManager {
             if let Err(e) = self.db.upsert_items_batch(&all_items) {
                 tracing::error!("Incremental scan failed: {}", e);
             } else {
-                // 回填数据库 id 到内存索引
                 for item in &mut all_items {
                     if let Ok(Some(id)) = self.db.get_id_by_path(&item.path) {
                         item.id = Some(id);

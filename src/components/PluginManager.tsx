@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeft, Plus, FolderOpen, RefreshCw, Trash2, Edit3,
@@ -13,15 +13,16 @@ interface PluginInfo {
   icon: string | null;
   author: string | null;
   keyword_count: number;
-  keywords: { keyword: string; name: string; type: string }[];
+  keywords: { keyword: string; name: string; type: string; action: any }[];
   path: string;
 }
 
 interface PluginManagerProps {
   onBack: () => void;
+  onKeywordClick?: (keyword: string) => void;
 }
 
-export function PluginManager({ onBack }: PluginManagerProps) {
+export function PluginManager({ onBack, onKeywordClick }: PluginManagerProps) {
   const [plugins, setPlugins] = useState<PluginInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [pluginDir, setPluginDir] = useState("");
@@ -112,6 +113,7 @@ export function PluginManager({ onBack }: PluginManagerProps) {
                 plugin={plugin}
                 onEdit={() => setEditingPlugin(plugin)}
                 onRefresh={loadPlugins}
+                onKeywordClick={onKeywordClick}
               />
             ))}
           </div>
@@ -165,10 +167,11 @@ export function PluginManager({ onBack }: PluginManagerProps) {
 }
 
 // 插件卡片组件
-function PluginCard({ plugin, onEdit, onRefresh }: {
+function PluginCard({ plugin, onEdit, onRefresh, onKeywordClick }: {
   plugin: PluginInfo;
   onEdit: () => void;
   onRefresh: () => void;
+  onKeywordClick?: (keyword: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -221,7 +224,11 @@ function PluginCard({ plugin, onEdit, onRefresh }: {
           {/* 关键词列表 */}
           <div className="pm-keywords">
             {plugin.keywords.map((kw, i) => (
-              <div key={i} className="pm-keyword">
+              <div key={i} className="pm-keyword" onClick={() => {
+                if (onKeywordClick) {
+                  onKeywordClick(kw.keyword);
+                }
+              }}>
                 <span className="pm-keyword-cmd">{kw.keyword}</span>
                 <span className="pm-keyword-name">{kw.name}</span>
                 <span className="pm-keyword-type">{kw.type}</span>
@@ -330,3 +337,11 @@ function PluginEditor({ plugin, onClose, onSave }: {
     </div>
   );
 }
+
+
+
+
+
+
+
+
